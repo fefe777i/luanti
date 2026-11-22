@@ -13,6 +13,11 @@
 -- element.getFormspec() returns formspec of tabview                          --
 --------------------------------------------------------------------------------
 
+-- Workshop 47: new menu style is on unless the classic menu is enabled
+local function ws47_enabled()
+	return not core.settings:get_bool("ws47_classic_menu")
+end
+
 --------------------------------------------------------------------------------
 local function add_tab(self,tab)
 	assert(tab.size == nil or (type(tab.size) == table and
@@ -155,10 +160,6 @@ end
 
 
 --------------------------------------------------------------------------------
-local function ws47_enabled()
-	return not core.settings:get_bool("ws47_classic_menu")
-end
-
 -- Workshop 47: the tab header is drawn as a row of themed buttons
 local function ws47_tab_header(self)
 	local fs = {}
