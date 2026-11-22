@@ -27,16 +27,16 @@ local function get_formspec(tabview, name, tabdata)
 
 	local fs = {
 		ws47_theme.STYLE_PREFIX,
-		"box[0,0;15.5,7.1;", ws47_theme.COLOR_BG, "]",
+		ws47_theme.bg(15.5, 7.1),
 
 		-- saved servers
 		"label[0.4,0.55;", fgettext("Збережені сервери"), "]",
-		"box[0.3,0.9;6.9,5.9;", ws47_theme.COLOR_BG_2, "]",
+		ws47_theme.panel(0.3, 0.9, 6.9, 5.9),
 		"textlist[0.4,1.0;6.7,5.7;sv_list;", table.concat(items, ","), ";",
 			tostring(tabdata.selected or 0), ";false]",
 
 		-- connection form
-		"box[7.5,0.9;7.7,5.9;", ws47_theme.COLOR_BG_2, "]",
+		ws47_theme.panel(7.5, 0.9, 7.7, 5.9),
 		"label[7.8,1.2;", fgettext("Адреса сервера"), "]",
 		"field[7.8,1.4;5.2,0.8;te_address;;", core.formspec_escape(tabdata.address), "]",
 		"label[13.2,1.2;", fgettext("Порт"), "]",

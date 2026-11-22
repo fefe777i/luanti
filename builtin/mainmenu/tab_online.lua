@@ -10,15 +10,15 @@ local LOGO = core.formspec_escape(defaulttexturedir .. "ws47_logo.png")
 local function get_formspec(tabview, name, tabdata)
 	local fs = {
 		ws47_theme.STYLE_PREFIX,
-		"box[0,0;15.5,7.1;", ws47_theme.COLOR_BG, "]",
+		ws47_theme.bg(15.5, 7.1),
 
 		-- Лого по центру, вгорі
 		"image[5.75,0.15;4,2.74;", LOGO, "]",
 
-		"box[5.0,3.05;5.5,2.9;", ws47_theme.COLOR_BG_2, "]",
+		ws47_theme.panel(5.0, 3.05, 5.5, 2.9),
 
 		-- Player model with the chosen skin
-		"box[0.4,0.4;4.2,6.3;", ws47_theme.COLOR_BG_2, "]",
+		ws47_theme.panel(0.4, 0.4, 4.2, 6.3),
 		ws47_theme.player_model(0.5, 0.5, 4, 6.1),
 
 		-- Прозорі поля вводу (border=false ховає стандартний фон/рамку)

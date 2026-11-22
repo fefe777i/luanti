@@ -82,8 +82,9 @@ local function get_formspec(self)
 	end
 
 	local formspec = (prepend or "")
-	formspec = formspec .. ("bgcolor[;neither]container[0,%f]box[0,0;%f,%f;#0000008C]"):format(
-			TABHEADER_H, orig_tsize.width, orig_tsize.height)
+	formspec = formspec .. ("bgcolor[;neither]container[0,%f]box[0,0;%f,%f;%s]"):format(
+			TABHEADER_H, orig_tsize.width, orig_tsize.height,
+			ws47_enabled() and "#10082850" or "#0000008C")
 	formspec = formspec .. self:tab_header(tab_header_size) .. content
 
 	if self.end_button then
@@ -154,7 +155,38 @@ end
 
 
 --------------------------------------------------------------------------------
+local function ws47_enabled()
+	return not core.settings:get_bool("ws47_classic_menu")
+end
+
+-- Workshop 47: the tab header is drawn as a row of themed buttons
+local function ws47_tab_header(self)
+	local fs = {}
+	local w, h, gap = 3.3, 0.72, 0.2
+	local function tex(n)
+		return core.formspec_escape(defaulttexturedir .. n)
+	end
+	local normal, hover, press = tex("ws47_btn.png"), tex("ws47_btn_hover.png"), tex("ws47_btn_press.png")
+
+	for i = 1, #self.tablist do
+		local caption = self.tablist[i].caption
+		if type(caption) == "function" then
+			caption = caption(self)
+		end
+		local bname = "ws47_tab_" .. i
+		local active = (i == self.last_tab_index)
+		fs[#fs + 1] = ("style[%s;bgimg=%s;bgimg_hovered=%s;bgimg_pressed=%s;bgimg_middle=9;border=false;textcolor=%s]"):format(
+				bname, active and hover or normal, hover, press, active and "#ffffff" or "#d9ccff")
+		fs[#fs + 1] = ("button[%f,%f;%f,%f;%s;%s]"):format(
+				0.1 + (i - 1) * (w + gap), -TABHEADER_H + 0.06, w, h, bname, caption)
+	end
+	return table.concat(fs)
+end
+
 local function tab_header(self, size)
+	if ws47_enabled() then
+		return ws47_tab_header(self)
+	end
 	local toadd = ""
 
 	for i = 1, #self.tablist do
@@ -199,6 +231,15 @@ end
 
 --------------------------------------------------------------------------------
 local function handle_tab_buttons(self,fields)
+	for i = 1, #self.tablist do
+		if fields["ws47_tab_" .. i] then
+			if i ~= self.last_tab_index then
+				switch_to_tab(self, i)
+			end
+			return true
+		end
+	end
+
 	--save tab selection to config file
 	if fields[self.name] then
 		local index = tonumber(fields[self.name])

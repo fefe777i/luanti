@@ -29,6 +29,32 @@ ws47_theme.STYLE_PREFIX = table.concat({
 	"style_type[textarea;textcolor=#e8d9ff]",
 })
 
+-- Page background of a tab: nothing in the new menu (the scene shows through)
+function ws47_theme.bg(w, h)
+	if core.settings:get_bool("ws47_classic_menu") then
+		return ("box[0,0;%f,%f;%s]"):format(w, h, ws47_theme.COLOR_BG)
+	end
+	return ""
+end
+
+-- Neon panel: translucent violet body, lavender frame, two cyan corner gems
+function ws47_theme.panel(x, y, w, h)
+	if core.settings:get_bool("ws47_classic_menu") then
+		return ("box[%f,%f;%f,%f;%s]"):format(x, y, w, h, ws47_theme.COLOR_BG_2)
+	end
+	local t, line, gem = 0.05, "#a99bd8", "#5fe1f5"
+	local function b(bx, by, bw, bh, c)
+		return ("box[%f,%f;%f,%f;%s]"):format(bx, by, bw, bh, c)
+	end
+	return table.concat({
+		b(x, y, w, h, "#120a2ab8"),
+		b(x, y, w, t, line), b(x, y + h - t, w, t, line),
+		b(x, y, t, h, line), b(x + w - t, y, t, h, line),
+		b(x - 0.03, y - 0.03, 0.17, 0.17, gem),
+		b(x + w - 0.14, y + h - 0.14, 0.17, 0.17, gem),
+	})
+end
+
 -- Put the theme into a finished formspec right after its size[] element
 -- (used for every dialog / tab, so all buttons share the style)
 function ws47_theme.apply(formspec)
