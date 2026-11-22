@@ -296,11 +296,14 @@ bool RenderingEngine::setWindowIcon()
 	Text will be removed when the screen is drawn the next time.
 	Additionally, a progressbar can be drawn when percent is set between 0 and 100.
 */
-// Workshop 47: purple night sky with an animated eye (shared by the loading
-// screen and the main menu). "prefix" is prepended to the texture names
-// (the main menu texture source needs absolute paths).
+// Workshop 47: animated eye scene (shared by the loading screen and the main menu).
+// menu_mode = false: purple night sky with stars (loading screen)
+// menu_mode = true:  picture background, the eye floats where the picture has its
+//                    floating eye (main menu)
+// "prefix" is prepended to the texture names (the main menu texture source needs
+// absolute paths).
 void RenderingEngine::draw_ws47_scene(ISimpleTextureSource *tsrc, const std::string &prefix,
-		const v2u32 &screensize, float eye_cy, float eye_size)
+		const v2u32 &screensize, float eye_cy, float eye_size, bool menu_mode)
 {
 	if (!tsrc || screensize.X == 0 || screensize.Y == 0)
 		return;
@@ -321,11 +324,18 @@ void RenderingEngine::draw_ws47_scene(ISimpleTextureSource *tsrc, const std::str
 				clip, colors, true);
 	};
 
-	// --- sky (cover) + twinkling stars ---
+	// eye layers are 800x800 canvases; the frame spans x 48..730, y 168..621
+	const float FRAME_CX = 389.0f, FRAME_CY = 394.5f, FRAME_W = 683.0f;
+
+	float cx = screensize.X * 0.5f;
+	float cy = screensize.Y * eye_cy;
+	float S = screensize.Y * eye_size;     // size of the 800x800 canvas on screen
+
+	// --- background (cover) ---
 	const core::rect<s32> full(0, 0, screensize.X, screensize.Y);
-	video::ITexture *sky = get("ws47_sky.png");
-	if (sky) {
-		core::dimension2du ts = sky->getOriginalSize();
+	video::ITexture *bg = get(menu_mode ? "ws47_menu_bg.jpg" : "ws47_sky.png");
+	if (bg) {
+		core::dimension2du ts = bg->getOriginalSize();
 		float sc = std::max((float) screensize.X / ts.Width,
 				(float) screensize.Y / ts.Height);
 		s32 sw = (s32) (screensize.X / sc);
@@ -333,28 +343,33 @@ void RenderingEngine::draw_ws47_scene(ISimpleTextureSource *tsrc, const std::str
 		s32 sx0 = ((s32) ts.Width - sw) / 2;
 		s32 sy0 = ((s32) ts.Height - sh) / 2;
 		core::rect<s32> src(sx0, sy0, sx0 + sw, sy0 + sh);
-		driver->draw2DImage(sky, full, src);
+		driver->draw2DImage(bg, full, src);
 
-		video::ITexture *tw = get("ws47_twinkle.png");
-		if (tw) {
-			u32 a = (u32) (115.0f + 105.0f * sinf(t * 1.7f));
-			video::SColor c(a, 255, 255, 255);
-			const video::SColor cols[4] = {c, c, c, c};
-			driver->draw2DImage(tw, full, src, nullptr, cols, true);
+		if (menu_mode) {
+			// put the eye where the picture has its floating eye
+			cx = (0.382f * ts.Width - sx0) * sc;
+			cy = (0.27f * ts.Height - sy0) * sc;
+			S = (0.17f * ts.Width * sc) * 800.0f / FRAME_W;
+		} else {
+			video::ITexture *tw = get("ws47_twinkle.png");
+			if (tw) {
+				u32 a = (u32) (115.0f + 105.0f * sinf(t * 1.7f));
+				video::SColor c(a, 255, 255, 255);
+				const video::SColor cols[4] = {c, c, c, c};
+				driver->draw2DImage(tw, full, src, nullptr, cols, true);
+			}
 		}
 	}
 
-	// --- eye geometry (canvas of the eye layers is 800x800) ---
-	const float S = screensize.Y * eye_size;
+	cy += screensize.Y * 0.006f * sinf(t * 0.8f);
 	const float k = S / 800.0f;
-	const float cx = screensize.X * 0.5f;
-	const float cy = screensize.Y * eye_cy + screensize.Y * 0.008f * sinf(t * 0.8f);
 
 	// halo
 	{
 		video::ITexture *halo = get("ws47_halo.png");
-		float hs = S * 2.3f;
-		u32 a = (u32) (200.0f + 55.0f * sinf(t * 0.9f));
+		float hs = S * (menu_mode ? 1.6f : 2.3f);
+		float base = menu_mode ? 110.0f : 200.0f;
+		u32 a = (u32) (base + 0.28f * base * sinf(t * 0.9f));
 		video::SColor c(a, 255, 255, 255);
 		const video::SColor cols[4] = {c, c, c, c};
 		core::rect<s32> hr((s32) (cx - hs / 2), (s32) (cy - hs / 2),
@@ -365,13 +380,13 @@ void RenderingEngine::draw_ws47_scene(ISimpleTextureSource *tsrc, const std::str
 							halo->getOriginalSize().Height), nullptr, cols, true);
 	}
 
-	// model-unit -> canvas-pixel vectors of the render (see eye_info)
-	const float UX_X = -5.1922f, UX_Y = 0.0f;       // +1 model x
-	const float UY_X = 0.3643f, UY_Y = -5.5149f;    // +1 model y
+	// model-unit -> canvas-pixel vectors of the render
+	const float UX_X = -4.8214f, UX_Y = 0.0f;       // +1 model x
+	const float UY_X = 0.3383f, UY_Y = -5.1210f;    // +1 model y
 
 	// gaze (screen-right is -x in the model) and blinking
-	float gh = 11.0f * sinf(t * 0.61f) * cosf(t * 0.23f + 0.8f) + 3.0f * sinf(t * 1.7f);
-	gh = std::max(-13.0f, std::min(13.0f, gh));
+	float gh = 15.0f * sinf(t * 0.61f) * cosf(t * 0.23f + 0.8f) + 4.0f * sinf(t * 1.7f);
+	gh = std::max(-18.0f, std::min(18.0f, gh));
 	float gv = 3.0f * sinf(t * 0.43f + 1.3f) + 1.2f * sinf(t * 1.1f);
 	float gx = -gh;
 
@@ -387,17 +402,17 @@ void RenderingEngine::draw_ws47_scene(ISimpleTextureSource *tsrc, const std::str
 	// half-open lids at rest ("calm" look), they close on a blink
 	float ct = 0.30f - 0.015f * gv + 0.36f * blink;  // part of the window covered from the top
 	float cb = 0.12f + 0.38f * blink;                // ... from the bottom
-	const float WIN_H = 47.0f;                       // eye window height in model units
+	const float WIN_H = 48.0f;                       // eye window height in model units
 
 	auto layer_rect = [&](float dx_canvas, float dy_canvas) {
-		s32 x0 = (s32) (cx - S / 2 + dx_canvas * k);
-		s32 y0 = (s32) (cy - S / 2 + dy_canvas * k);
+		s32 x0 = (s32) (cx - FRAME_CX * k + dx_canvas * k);
+		s32 y0 = (s32) (cy - FRAME_CY * k + dy_canvas * k);
 		return core::rect<s32>(x0, y0, x0 + (s32) S, y0 + (s32) S);
 	};
 
 	core::rect<s32> clip(
-			(s32) (cx - S / 2 + 203 * k), (s32) (cy - S / 2 + 266 * k),
-			(s32) (cx - S / 2 + 589 * k), (s32) (cy - S / 2 + 530 * k));
+			(s32) (cx - FRAME_CX * k + 165 * k), (s32) (cy - FRAME_CY * k + 273 * k),
+			(s32) (cx - FRAME_CX * k + 631 * k), (s32) (cy - FRAME_CY * k + 525 * k));
 
 	blit(get("ws47_eye_back.png"), layer_rect(0, 0), nullptr, nullptr);
 	blit(get("ws47_eye_iris.png"),
@@ -442,7 +457,7 @@ void RenderingEngine::draw_load_screen(const std::wstring &text,
  driver->beginScene(true, true, bg_color);
 
  // Workshop 47: нічне небо + живе око
- draw_ws47_scene(tsrc, "", screensize, 0.40f, 0.62f);
+ draw_ws47_scene(tsrc, "", screensize, 0.40f, 0.66f, false);
 
  int percent_min = 0;
  int percent_max = percent;
