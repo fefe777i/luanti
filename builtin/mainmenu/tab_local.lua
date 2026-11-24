@@ -500,7 +500,7 @@ local function slots_formspec(tabview)
 	local fs = {
 		ws47_theme.STYLE_PREFIX,
 		-- light tint only: the night sky behind the menu stays visible
-		"box[0,0;", W, ",", H, ";#14092e40]",
+		"box[0,0;", W, ",", H, ";#00000000]",
 	}
 
 	local tex = function(name)

@@ -89,7 +89,7 @@ local function get_formspec(self)
 	local formspec = (prepend or "")
 	formspec = formspec .. ("bgcolor[;neither]container[0,%f]box[0,0;%f,%f;%s]"):format(
 			TABHEADER_H, orig_tsize.width, orig_tsize.height,
-			ws47_enabled() and "#10082850" or "#0000008C")
+			ws47_enabled() and "#00000000" or "#0000008C")
 	formspec = formspec .. self:tab_header(tab_header_size) .. content
 
 	if self.end_button then

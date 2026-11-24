@@ -385,9 +385,16 @@ void RenderingEngine::draw_ws47_scene(ISimpleTextureSource *tsrc, const std::str
 	const float UY_X = 0.3383f, UY_Y = -5.1210f;    // +1 model y
 
 	// gaze (screen-right is -x in the model) and blinking
-	float gh = 15.0f * sinf(t * 0.61f) * cosf(t * 0.23f + 0.8f) + 4.0f * sinf(t * 1.7f);
-	gh = std::max(-18.0f, std::min(18.0f, gh));
-	float gv = 3.0f * sinf(t * 0.43f + 1.3f) + 1.2f * sinf(t * 1.1f);
+	float gh, gv;
+	if (menu_mode) {
+		// main menu: looks slightly to the right and down, with a small drift
+		gh = 7.0f + 3.0f * sinf(t * 0.5f) + 1.5f * sinf(t * 1.3f);
+		gv = -2.2f + 1.0f * sinf(t * 0.43f + 1.3f);
+	} else {
+		// loading screen: looks straight ahead
+		gh = 0.0f;
+		gv = 0.0f;
+	}
 	float gx = -gh;
 
 	const float period = 4.7f;
