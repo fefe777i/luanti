@@ -122,6 +122,14 @@ camera_smoothing (Camera smoothing) float 0.0 0.0 100.0
 #    Requires: keyboard_mouse
 cinematic_camera_smoothing (Camera smoothing in cinematic mode) float 0.05 0.0 100.0
 
+#    If enabled, you can see your own body in first person view.
+#    Disabled by default.
+fp_own_body (First-person body view) bool false
+
+#    Comma-separated list of bones of your own body that are hidden in first person view
+#    (so you don't see your head from the inside). Used only if first-person body view is enabled.
+fp_hide_bones (Hidden bones in first-person view) string Head,head
+
 #    If enabled, you can place nodes at the position (feet + eye level) where you stand.
 #    This is helpful when working with nodeboxes in small areas.
 enable_build_where_you_stand (Build inside player) bool false

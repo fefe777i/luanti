@@ -258,10 +258,10 @@ static scene::SMesh *generateNodeMesh(Client *client, MapNode n,
 */
 
 // Форк: власне тіло від першої особи + серверні анімації для локального гравця.
-// Вимкнути можна в minetest.conf: fp_own_body = false
+// За замовчуванням вимкнено. Увімкнути можна в налаштуваннях або в minetest.conf: fp_own_body = true
 static bool fpOwnBody()
 {
-	return !g_settings->exists("fp_own_body") || g_settings->getBool("fp_own_body");
+	return g_settings->getBool("fp_own_body");
 }
 
 GenericCAO::GenericCAO(Client *client, ClientEnvironment *env):
