@@ -531,7 +531,7 @@ void set_default_settings()
 	settings->setDefault("ws47_errors_in_chat", "false");
 	settings->setDefault("ws47_mods_autoupdate", "true");
 	settings->setDefault("ws47_mods_autoenable", "true");
-	settings->setDefault("ws47_mods_url", "https://raw.githubusercontent.com/fefe777i/luanti-workshop47/workshop47/mods_dist/mods.json");
+	settings->setDefault("ws47_mods_url", "https://raw.githubusercontent.com/fefe777i/luanti/workshop47/mods_dist/mods.json");
 	settings->setDefault("ws47_always_day", "true");
 	settings->setDefault("emergequeue_limit_total", "1024");
 	settings->setDefault("emergequeue_limit_diskonly", "128");

@@ -1,5 +1,5 @@
 Workshop 47 - що змінено
-1) Моди качаються самі: builtin/mainmenu/ws47_modsync.lua. При старті меню гра бере mods.json з ws47_mods_url
+1) Моди качаються самі (ws47_modsync.lua): у прихований кеш ws47_mods_cache і копіюються в worldmods/<мод> кожного світу (у вкладці Контент не видно, завжди ввімкнені).
    і докачує лише змінені моди (без перевстановлення гри). Нові моди вмикаються в існуючих світах (ws47_mods_autoenable).
    Налаштування: ws47_mods_autoupdate, ws47_mods_autoenable, ws47_mods_url.
    Публікація: python3 tools/build_mods_manifest.py <папка з модами> mods_dist  -> закомітити mods_dist/ у гілку workshop47.

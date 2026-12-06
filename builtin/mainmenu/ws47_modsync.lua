@@ -2,8 +2,9 @@
 --
 -- On every start of the main menu the manifest (mods.json) is fetched from
 -- `ws47_mods_url`. Every mod whose "version" differs from what is installed
--- (or whose folder is missing) is downloaded as a zip and put into the user
--- mods folder. New mods are also switched on in the existing worlds.
+-- (or whose folder is missing) is downloaded as a zip into a hidden cache and
+-- copied into every world as worldmods/<name> (always loaded, hidden from the
+-- Content tab).
 --
 -- mods.json:
 --   { "mods": [ { "name": "human_fortress", "version": "<hash>",
@@ -66,75 +67,102 @@ local function fetch_updates(params)
 	return { updates = out }
 end
 
-local function installed_mod_names(worldpath, gameid)
-	local names = {}
-	for _, m in ipairs(pkgmgr.preparemodlist({ worldpath = worldpath, gameid = gameid })) do
-		if m.type == "mod" and not m.is_modpack then names[m.name] = true end
-	end
-	return names
+-- Mods live in a hidden cache (not in the Content tab) and are copied into
+-- every world as worldmods/<name>, which Luanti always loads.
+local CACHE = core.get_user_path() .. DIR_DELIM .. "ws47_mods_cache"
+local MARK = "ws47_version.txt"
+
+local function read_file(path)
+	local f = io.open(path, "r")
+	if not f then return nil end
+	local d = f:read("*a"); f:close()
+	return d
 end
 
--- Switch new mods on in every world, if all their hard dependencies exist.
-local function enable_in_worlds(new_names)
-	if #new_names == 0 or not core.settings:get_bool("ws47_mods_autoenable") then
-		return
+-- names of the mods (also inside modpacks) in a folder
+local function mod_names_in(path, out)
+	for _, dir in ipairs(core.get_dir_list(path, true)) do
+		local sub = path .. DIR_DELIM .. dir
+		if read_file(sub .. DIR_DELIM .. "modpack.conf") ~= nil
+				or read_file(sub .. DIR_DELIM .. "modpack.txt") ~= nil then
+			mod_names_in(sub, out)
+		else
+			out[dir] = sub
+		end
 	end
+	return out
+end
+
+function ws47_modsync.deploy()
+	local state = read_state()
+	local cached = core.get_dir_list(CACHE, true)
+	if #cached == 0 then return end
+	local all_cached = {}
+	for _, name in ipairs(cached) do mod_names_in(CACHE .. DIR_DELIM .. name, all_cached) end
 	for _, world in ipairs(core.get_worlds()) do
-		local conf = Settings(world.path .. DIR_DELIM .. "world.mt")
-		local available = installed_mod_names(world.path, world.gameid)
-		local changed = false
-		for _, name in ipairs(new_names) do
-			if conf:get("load_mod_" .. name) == nil then
-				local ok = true
-				local path = core.get_modpath() .. DIR_DELIM .. name
-				local hard = pkgmgr.get_dependencies(path)
-				for _, dep in ipairs(hard) do
-					if not available[dep] then ok = false end
-				end
-				if ok then
-					conf:set_bool("load_mod_" .. name, true)
-					changed = true
+		local game_mods = {}
+		pkgmgr.get_game_mods(pkgmgr.find_by_gameid(world.gameid), game_mods)
+		local available = {}
+		for _, m in ipairs(game_mods) do available[m.name] = true end
+		for n in pairs(all_cached) do available[n] = true end
+		local wm = world.path .. DIR_DELIM .. "worldmods"
+		for _, name in ipairs(cached) do
+			local src = CACHE .. DIR_DELIM .. name
+			local ok = true
+			local hard = pkgmgr.get_dependencies(src)
+			for _, dep in ipairs(hard) do
+				if not available[dep] then ok = false end
+			end
+			local dst = wm .. DIR_DELIM .. name
+			if ok and read_file(dst .. DIR_DELIM .. MARK) ~= tostring(state[name]) then
+				core.create_dir(wm)
+				core.delete_dir(dst)
+				if core.copy_dir(src, dst, false) then
+					local f = io.open(dst .. DIR_DELIM .. MARK, "w")
+					if f then f:write(tostring(state[name])); f:close() end
+					core.log("action", "[ws47_modsync] " .. name .. " -> " .. world.path)
 				end
 			end
 		end
-		if changed then conf:write() end
 	end
 end
 
-function ws47_modsync.run(on_done)
-	if not core.get_http_api or not core.settings:get_bool("ws47_mods_autoupdate") then
-		return
-	end
+function ws47_modsync.run()
+	if not core.settings:get_bool("ws47_mods_autoupdate") then return end
+	core.create_dir(CACHE)
+	ws47_modsync.deploy() -- mods downloaded earlier go into new worlds at once
+
+	if not core.get_http_api then return end
 	local url = core.settings:get("ws47_mods_url") or ""
 	if url == "" then return end
 
 	local state, present = read_state(), {}
-	for _, name in ipairs(core.get_dir_list(core.get_modpath(), true)) do
+	for _, name in ipairs(core.get_dir_list(CACHE, true)) do
 		present[name] = true
 	end
 
 	core.handle_async(fetch_updates, { url = url, state = state, present = present },
 	function(result)
-		if not result or not result.updates then return end
-		local new_names, changed = {}, false
+		if not result or not result.updates then
+			core.log("warning", "[ws47_modsync] could not fetch " .. url)
+			return
+		end
+		local changed = false
 		for _, u in ipairs(result.updates) do
-			local target = core.get_modpath() .. DIR_DELIM .. u.name
+			local target = CACHE .. DIR_DELIM .. u.name
 			local path = pkgmgr.install_dir("mod", u.path, u.name, target)
 			core.delete_dir(u.path)
 			if path then
 				state[u.name] = u.version
 				changed = true
-				if u.is_new then new_names[#new_names + 1] = u.name end
-				core.log("action", "[ws47_modsync] updated mod " .. u.name)
+				core.log("action", "[ws47_modsync] downloaded " .. u.name)
 			else
 				core.log("warning", "[ws47_modsync] failed to install " .. u.name)
 			end
 		end
 		if changed then
 			write_state(state)
-			pkgmgr.reload_global_mods()
-			enable_in_worlds(new_names)
-			if on_done then on_done(#result.updates) end
+			ws47_modsync.deploy()
 		end
 	end)
 end

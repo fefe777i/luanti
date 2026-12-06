@@ -390,6 +390,7 @@ local function create_world_buttonhandler(this, fields)
 				mgflat_spflags = table_to_flags(this.data.flags.flat),
 			}
 			message = core.create_world(worldname, game.id, settings)
+			if ws47_modsync then ws47_modsync.deploy() end
 		end
 
 		if message == nil then

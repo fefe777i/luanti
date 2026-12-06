@@ -2046,7 +2046,7 @@ ws47_mods_autoupdate (Auto-update mods) [client] bool true
 ws47_mods_autoenable (Auto-enable new mods) [client] bool true
 
 #    Address of mods.json.
-ws47_mods_url (Mods manifest URL) [client] string https://raw.githubusercontent.com/fefe777i/luanti-workshop47/workshop47/mods_dist/mods.json
+ws47_mods_url (Mods manifest URL) [client] string https://raw.githubusercontent.com/fefe777i/luanti/workshop47/mods_dist/mods.json
 
 #    Permanent daylight: no sun, moon, stars or clouds.
 ws47_always_day (Always daylight) [server] bool true
