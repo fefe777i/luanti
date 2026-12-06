@@ -140,7 +140,7 @@ local function deploy_world(world, cached, all_cached, state)
 		else
 			core.create_dir(wm)
 			core.delete_dir(dst)
-			if core.copy_dir(src, dst, false) then
+			if core.copy_dir(src, dst, true) then
 				local f = io.open(dst .. DIR_DELIM .. MARK, "w")
 				if f then f:write(tostring(state[name])); f:close() end
 				n_ok = n_ok + 1
