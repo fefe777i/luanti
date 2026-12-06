@@ -1,0 +1,94 @@
+{
+ "mods": [
+  {
+   "name": "battlepass",
+   "version": "bd11f168cc49",
+   "url": "battlepass.zip"
+  },
+  {
+   "name": "coloredblocks",
+   "version": "933bea45109f",
+   "url": "coloredblocks.zip"
+  },
+  {
+   "name": "composter",
+   "version": "db5e653e107a",
+   "url": "composter.zip"
+  },
+  {
+   "name": "custom_dimension",
+   "version": "c4d9bba895ea",
+   "url": "custom_dimension.zip"
+  },
+  {
+   "name": "edit_skin",
+   "version": "3f4ff6eddb95",
+   "url": "edit_skin.zip"
+  },
+  {
+   "name": "ender_expansion",
+   "version": "ee448561d18c",
+   "url": "ender_expansion.zip"
+  },
+  {
+   "name": "graves",
+   "version": "033575148033",
+   "url": "graves.zip"
+  },
+  {
+   "name": "human_fortress",
+   "version": "beca36616a9b",
+   "url": "human_fortress.zip"
+  },
+  {
+   "name": "item_drop",
+   "version": "535abf518352",
+   "url": "item_drop.zip"
+  },
+  {
+   "name": "mesecons",
+   "version": "be0c43b12562",
+   "url": "mesecons.zip"
+  },
+  {
+   "name": "mobs",
+   "version": "06c2e7295f84",
+   "url": "mobs.zip"
+  },
+  {
+   "name": "my_mod",
+   "version": "5f262efb98b3",
+   "url": "my_mod.zip"
+  },
+  {
+   "name": "stripped_tree",
+   "version": "c16f054572b1",
+   "url": "stripped_tree.zip"
+  },
+  {
+   "name": "tables_chairs",
+   "version": "e32dfce7f6bf",
+   "url": "tables_chairs.zip"
+  },
+  {
+   "name": "unified_inventory",
+   "version": "c3c7f1057876",
+   "url": "unified_inventory.zip"
+  },
+  {
+   "name": "worldconsole",
+   "version": "2199c061b55c",
+   "url": "worldconsole.zip"
+  },
+  {
+   "name": "ws47_skins",
+   "version": "59a65a61ca00",
+   "url": "ws47_skins.zip"
+  },
+  {
+   "name": "ws47_tablist",
+   "version": "cefe919b8845",
+   "url": "ws47_tablist.zip"
+  }
+ ]
+}
