@@ -64,14 +64,19 @@ local function fetch_manifest(params)
 	return { todo = todo }
 end
 
--- async: download and unpack one mod
+-- async: download and unpack one mod into a temp folder
 local function fetch_one(item)
 	local zip = core.get_temp_path(true)
-	if zip == "" or not core.download_file(item.url, zip) then return { error = true } end
+	if zip == "" then return { error = "немає тимчасової папки" } end
+	if not core.download_file(item.url, zip) then
+		return { error = "не скачується" }
+	end
 	local dir = core.get_temp_path()
-	local ok = dir ~= "" and core.extract_zip(zip, dir)
+	if dir == "" or not core.extract_zip(zip, dir) then
+		os.remove(zip)
+		return { error = "не розпаковується" }
+	end
 	os.remove(zip)
-	if not ok then return { error = true } end
 	return { path = dir }
 end
 
@@ -94,44 +99,73 @@ local function mod_names_in(path, out)
 		if read_file(sub .. DIR_DELIM .. "modpack.conf") ~= nil
 				or read_file(sub .. DIR_DELIM .. "modpack.txt") ~= nil then
 			mod_names_in(sub, out)
-		else
+		elseif read_file(sub .. DIR_DELIM .. "init.lua") ~= nil then
 			out[dir] = sub
 		end
 	end
 	return out
 end
 
+local function log(msg)
+	local st = ws47_modsync.status
+	st.log = st.log or {}
+	st.log[#st.log + 1] = msg
+	core.log("action", "[ws47_modsync] " .. msg)
+end
+
+local function flush_log()
+	local f = io.open(core.get_user_path() .. DIR_DELIM .. "ws47_modsync.log", "w")
+	if f then f:write(table.concat(ws47_modsync.status.log or {}, "\n"), "\n"); f:close() end
+end
+
+local function deploy_world(world, cached, all_cached, state)
+	local game_mods = {}
+	pkgmgr.get_game_mods(pkgmgr.find_by_gameid(world.gameid), game_mods)
+	local available = {}
+	for _, m in ipairs(game_mods) do available[m.name] = true end
+	for n in pairs(all_cached) do available[n] = true end
+	local wm = world.path .. DIR_DELIM .. "worldmods"
+	local n_ok = 0
+	for _, name in ipairs(cached) do
+		local src = CACHE .. DIR_DELIM .. name
+		local missing = {}
+		for _, dep in ipairs((pkgmgr.get_dependencies(src))) do
+			if not available[dep] then missing[#missing + 1] = dep end
+		end
+		local dst = wm .. DIR_DELIM .. name
+		if #missing > 0 then
+			log(("світ %s: %s пропущено, бракує: %s"):format(world.name, name, table.concat(missing, ", ")))
+		elseif read_file(dst .. DIR_DELIM .. MARK) == tostring(state[name]) then
+			n_ok = n_ok + 1
+		else
+			core.create_dir(wm)
+			core.delete_dir(dst)
+			if core.copy_dir(src, dst, false) then
+				local f = io.open(dst .. DIR_DELIM .. MARK, "w")
+				if f then f:write(tostring(state[name])); f:close() end
+				n_ok = n_ok + 1
+			else
+				log(("світ %s: не вдалося скопіювати %s"):format(world.name, name))
+			end
+		end
+	end
+	return n_ok
+end
+
 function ws47_modsync.deploy()
 	local state = read_state()
 	local cached = core.get_dir_list(CACHE, true)
-	if #cached == 0 then return end
 	local all_cached = {}
-	for _, name in ipairs(cached) do mod_names_in(CACHE .. DIR_DELIM .. name, all_cached) end
-	for _, world in ipairs(core.get_worlds()) do
-		local game_mods = {}
-		pkgmgr.get_game_mods(pkgmgr.find_by_gameid(world.gameid), game_mods)
-		local available = {}
-		for _, m in ipairs(game_mods) do available[m.name] = true end
-		for n in pairs(all_cached) do available[n] = true end
-		local wm = world.path .. DIR_DELIM .. "worldmods"
-		for _, name in ipairs(cached) do
-			local src = CACHE .. DIR_DELIM .. name
-			local ok = true
-			local hard = pkgmgr.get_dependencies(src)
-			for _, dep in ipairs(hard) do
-				if not available[dep] then ok = false end
-			end
-			local dst = wm .. DIR_DELIM .. name
-			if ok and read_file(dst .. DIR_DELIM .. MARK) ~= tostring(state[name]) then
-				core.create_dir(wm)
-				core.delete_dir(dst)
-				if core.copy_dir(src, dst, false) then
-					local f = io.open(dst .. DIR_DELIM .. MARK, "w")
-					if f then f:write(tostring(state[name])); f:close() end
-					core.log("action", "[ws47_modsync] " .. name .. " -> " .. world.path)
-				end
-			end
-		end
+	for _, name in ipairs(cached) do
+		all_cached[name] = true
+		mod_names_in(CACHE .. DIR_DELIM .. name, all_cached) -- mods inside modpacks
+	end
+	local worlds = core.get_worlds()
+	log(("у кеші модів: %d, світів: %d"):format(#cached, #worlds))
+	for _, world in ipairs(worlds) do
+		local ok, n = pcall(deploy_world, world, cached, all_cached, state)
+		if ok then log(("світ %s: модів розгорнуто %d"):format(world.name, n))
+		else log(("світ %s: помилка %s"):format(world.name, tostring(n))) end
 	end
 end
 
@@ -141,12 +175,12 @@ end
 
 function ws47_modsync.run()
 	local st = ws47_modsync.status
-	st.phase, st.total, st.done, st.current = "check", 0, 0, ""
+	st.phase, st.total, st.done, st.current, st.log, st.offline = "check", 0, 0, "", {}, false
 	if not core.settings:get_bool("ws47_mods_autoupdate") or not core.get_http_api then
 		st.phase = "done"; return
 	end
 	core.create_dir(CACHE)
-	ws47_modsync.deploy() -- mods downloaded earlier go into new worlds at once
+	pcall(ws47_modsync.deploy) -- mods downloaded earlier go into new worlds at once
 
 	local urls, seen = {}, {}
 	for _, u in ipairs({ core.settings:get("ws47_mods_url") or "",
@@ -159,50 +193,72 @@ function ws47_modsync.run()
 	for _, name in ipairs(core.get_dir_list(CACHE, true)) do present[name] = true end
 	st.have_cache = next(present) ~= nil
 
+	st.failures = {}
 	local function finish()
-		ws47_modsync.deploy()
-		st.phase = "done"
+		pcall(ws47_modsync.deploy)
+		if #st.failures > 0 then
+			st.error = "не вдалося: " .. table.concat(st.failures, "; ")
+			st.phase = "error"
+		else
+			st.phase = "done"
+		end
+		flush_log()
 		notify()
 	end
 
-	local todo, i = nil, 0
+	local todo, i, attempt = nil, 0, 0
 	local function next_mod()
 		i = i + 1
 		local item = todo[i]
 		if not item then write_state(state); return finish() end
-		st.current = item.name
-		notify()
-		core.handle_async(fetch_one, item, function(r)
-			if r and r.path then
-				local path = pkgmgr.install_dir("mod", r.path, item.name,
-						CACHE .. DIR_DELIM .. item.name)
-				core.delete_dir(r.path)
-				if path then
-					state[item.name] = item.version
-					core.log("action", "[ws47_modsync] downloaded " .. item.name)
-				else
-					core.log("warning", "[ws47_modsync] failed to install " .. item.name)
-					st.failed = true
+		attempt = 0
+		local function try()
+			attempt = attempt + 1
+			st.current = item.name
+			notify()
+			core.handle_async(fetch_one, item, function(r)
+				local why = r and r.error
+				if r and r.path then
+					local src = r.path .. DIR_DELIM .. item.name
+					if not core.path_exists(src) then
+						src = r.path .. DIR_DELIM .. (core.get_dir_list(r.path, true)[1] or "")
+					end
+					local target = CACHE .. DIR_DELIM .. item.name
+					core.delete_dir(target)
+					if core.copy_dir(src, target, false) then
+						state[item.name] = item.version
+						log("завантажено " .. item.name)
+						why = nil
+					else
+						why = "не копіюється в кеш"
+					end
+					core.delete_dir(r.path)
 				end
-			else
-				core.log("warning", "[ws47_modsync] failed to download " .. item.name)
-				st.failed = true
-			end
-			st.done = st.done + 1
-			next_mod()
-		end)
+				if why and attempt < 3 then return try() end
+				if why then
+					log(("ПОМИЛКА %s: %s"):format(item.name, why))
+					st.failures[#st.failures + 1] = item.name .. " (" .. why .. ")"
+				end
+				st.done = st.done + 1
+				next_mod()
+			end)
+		end
+		try()
 	end
 
 	core.handle_async(fetch_manifest, { urls = urls, state = state, present = present },
 	function(result)
 		if not result or result.error then
-			core.log("warning", "[ws47_modsync] could not fetch manifest: " .. tostring(result and result.why))
+			log("список модів не отримано: " .. tostring(result and result.why))
+			flush_log()
 			st.error = result and result.why or "?"
+			st.offline = true
 			st.phase = "error"; notify(); return
 		end
 		todo = result.todo
 		if #todo == 0 then return finish() end
 		st.phase, st.total = "download", #todo
+		i = 0
 		next_mod()
 	end)
 end

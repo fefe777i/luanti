@@ -83,7 +83,7 @@ local function status_text(st)
 		return ("Завантаження асетів: %s  (%d / %d)"):format(st.current, st.done, st.total)
 	end
 	if st.phase == "error" then
-		return "Не вдалося завантажити список модів: " .. (st.error or "?")
+		return "" .. (st.offline and "Не вдалося отримати список модів: " or "Помилка: ") .. (st.error or "?")
 	end
 	return "Усе готово!"
 end
@@ -138,7 +138,7 @@ local function get_formspec()
 	if ready then
 		fs[#fs + 1] = "button[11.6,6.55;3.4,0.7;play;Грати]"
 	elseif err then
-		fs[#fs + 1] = "button[8.4,6.55;3.2,0.7;retry;Повторити]button[11.7,6.55;3.4,0.7;skip;Без модів]"
+		fs[#fs + 1] = "button[8.4,6.55;3.2,0.7;retry;Повторити]button[11.7,6.55;3.4,0.7;skip;Грати так]"
 	end
 	return table.concat(fs)
 end
@@ -176,7 +176,7 @@ function create_ws47_loading_dlg()
 		if dlg.hidden ~= nil and ui.childlist["ws47_loading"] then
 			if st.phase == "done" and not snake then
 				close_dlg(dlg)
-			elseif st.phase == "error" and st.have_cache and not snake then
+			elseif st.phase == "error" and st.offline and st.have_cache and not snake then
 				close_dlg(dlg) -- offline, but mods from an earlier start exist
 			else
 				ui.update()
