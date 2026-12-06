@@ -42,6 +42,7 @@ dofile(menupath .. DIR_DELIM .. "dlg_clients_list.lua")
 dofile(menupath .. DIR_DELIM .. "dlg_server_list_mods.lua")
 dofile(menupath .. DIR_DELIM .. "dlg_skin_selector.lua")
 dofile(menupath .. DIR_DELIM .. "ws47_modsync.lua")
+dofile(menupath .. DIR_DELIM .. "dlg_ws47_loading.lua")
 
 local tabs = {
 	content  = dofile(menupath .. DIR_DELIM .. "tab_content.lua"),
@@ -151,8 +152,15 @@ local function init_globals()
 	-- asynchronous, will only be shown if we're still on "maintab"
 	check_new_version()
 
-	-- mods download / update themselves in the background
-	ws47_modsync.run()
+	-- mods download / update themselves; the game cannot be entered until done
+	if core.settings:get_bool("ws47_mods_autoupdate") then
+		local dlg = create_ws47_loading_dlg()
+		dlg:set_parent(parent)
+		parent:hide()
+		dlg:show()
+		ws47_modsync.run()
+		if ws47_modsync.status.phase == "done" then dlg:delete() end
+	end
 end
 
 assert(os.execute == nil)

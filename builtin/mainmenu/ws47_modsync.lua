@@ -31,40 +31,40 @@ local function write_state(state)
 	end
 end
 
--- Runs in the async thread: fetch manifest, download + unpack changed mods.
-local function fetch_updates(params)
+ws47_modsync.status = { phase = "idle", total = 0, done = 0, current = "" }
+
+-- async: fetch manifest, return the list of mods that have to be downloaded
+local function fetch_manifest(params)
 	local http = core.get_http_api()
 	local res = http.fetch_sync({ url = params.url, timeout = 15 })
-	if not res.succeeded then
-		return { error = "manifest" }
-	end
+	if not res.succeeded then return { error = true } end
 	local manifest = core.parse_json(res.data)
 	if type(manifest) ~= "table" or type(manifest.mods) ~= "table" then
-		return { error = "manifest" }
+		return { error = true }
 	end
-
 	local base = params.url:match("^(.*/)[^/]*$") or ""
-	local out = {}
+	local todo = {}
 	for _, mod in ipairs(manifest.mods) do
 		local name, version = mod.name, tostring(mod.version or "")
-		if type(name) == "string" and name:match("^[%w_]+$") and mod.url then
-			local have = params.state[name]
-			if have ~= version or not params.present[name] then
-				local url = mod.url
-				if not url:match("^%a+://") then url = base .. url end
-				local zip = core.get_temp_path(true)
-				if zip ~= "" and core.download_file(url, zip) then
-					local dir = core.get_temp_path()
-					if dir ~= "" and core.extract_zip(zip, dir) then
-						out[#out + 1] = { name = name, version = version, path = dir,
-								is_new = (have == nil) }
-					end
-				end
-				if zip ~= "" then os.remove(zip) end
-			end
+		if type(name) == "string" and name:match("^[%w_]+$") and mod.url
+				and (params.state[name] ~= version or not params.present[name]) then
+			local url = mod.url
+			if not url:match("^%a+://") then url = base .. url end
+			todo[#todo + 1] = { name = name, version = version, url = url }
 		end
 	end
-	return { updates = out }
+	return { todo = todo }
+end
+
+-- async: download and unpack one mod
+local function fetch_one(item)
+	local zip = core.get_temp_path(true)
+	if zip == "" or not core.download_file(item.url, zip) then return { error = true } end
+	local dir = core.get_temp_path()
+	local ok = dir ~= "" and core.extract_zip(zip, dir)
+	os.remove(zip)
+	if not ok then return { error = true } end
+	return { path = dir }
 end
 
 -- Mods live in a hidden cache (not in the Content tab) and are copied into
@@ -127,42 +127,69 @@ function ws47_modsync.deploy()
 	end
 end
 
+local function notify()
+	if ws47_modsync.on_change then ws47_modsync.on_change() end
+end
+
 function ws47_modsync.run()
-	if not core.settings:get_bool("ws47_mods_autoupdate") then return end
+	local st = ws47_modsync.status
+	st.phase, st.total, st.done, st.current = "check", 0, 0, ""
+	if not core.settings:get_bool("ws47_mods_autoupdate") or not core.get_http_api then
+		st.phase = "done"; return
+	end
 	core.create_dir(CACHE)
 	ws47_modsync.deploy() -- mods downloaded earlier go into new worlds at once
 
-	if not core.get_http_api then return end
 	local url = core.settings:get("ws47_mods_url") or ""
-	if url == "" then return end
+	if url == "" then st.phase = "done"; return end
 
 	local state, present = read_state(), {}
-	for _, name in ipairs(core.get_dir_list(CACHE, true)) do
-		present[name] = true
+	for _, name in ipairs(core.get_dir_list(CACHE, true)) do present[name] = true end
+	st.have_cache = next(present) ~= nil
+
+	local function finish()
+		ws47_modsync.deploy()
+		st.phase = "done"
+		notify()
 	end
 
-	core.handle_async(fetch_updates, { url = url, state = state, present = present },
-	function(result)
-		if not result or not result.updates then
-			core.log("warning", "[ws47_modsync] could not fetch " .. url)
-			return
-		end
-		local changed = false
-		for _, u in ipairs(result.updates) do
-			local target = CACHE .. DIR_DELIM .. u.name
-			local path = pkgmgr.install_dir("mod", u.path, u.name, target)
-			core.delete_dir(u.path)
-			if path then
-				state[u.name] = u.version
-				changed = true
-				core.log("action", "[ws47_modsync] downloaded " .. u.name)
+	local todo, i = nil, 0
+	local function next_mod()
+		i = i + 1
+		local item = todo[i]
+		if not item then write_state(state); return finish() end
+		st.current = item.name
+		notify()
+		core.handle_async(fetch_one, item, function(r)
+			if r and r.path then
+				local path = pkgmgr.install_dir("mod", r.path, item.name,
+						CACHE .. DIR_DELIM .. item.name)
+				core.delete_dir(r.path)
+				if path then
+					state[item.name] = item.version
+					core.log("action", "[ws47_modsync] downloaded " .. item.name)
+				else
+					core.log("warning", "[ws47_modsync] failed to install " .. item.name)
+					st.failed = true
+				end
 			else
-				core.log("warning", "[ws47_modsync] failed to install " .. u.name)
+				core.log("warning", "[ws47_modsync] failed to download " .. item.name)
+				st.failed = true
 			end
+			st.done = st.done + 1
+			next_mod()
+		end)
+	end
+
+	core.handle_async(fetch_manifest, { url = url, state = state, present = present },
+	function(result)
+		if not result or result.error then
+			core.log("warning", "[ws47_modsync] could not fetch " .. url)
+			st.phase = "error"; notify(); return
 		end
-		if changed then
-			write_state(state)
-			ws47_modsync.deploy()
-		end
+		todo = result.todo
+		if #todo == 0 then return finish() end
+		st.phase, st.total = "download", #todo
+		next_mod()
 	end)
 end
