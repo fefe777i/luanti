@@ -41,6 +41,7 @@ dofile(menupath .. DIR_DELIM .. "dlg_rebind_keys.lua")
 dofile(menupath .. DIR_DELIM .. "dlg_clients_list.lua")
 dofile(menupath .. DIR_DELIM .. "dlg_server_list_mods.lua")
 dofile(menupath .. DIR_DELIM .. "dlg_skin_selector.lua")
+dofile(menupath .. DIR_DELIM .. "ws47_modsync.lua")
 
 local tabs = {
 	content  = dofile(menupath .. DIR_DELIM .. "tab_content.lua"),
@@ -149,6 +150,9 @@ local function init_globals()
 
 	-- asynchronous, will only be shown if we're still on "maintab"
 	check_new_version()
+
+	-- mods download / update themselves in the background
+	ws47_modsync.run()
 end
 
 assert(os.execute == nil)

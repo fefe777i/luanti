@@ -41,6 +41,7 @@ dofile(gamepath .. "hud.lua")
 dofile(gamepath .. "knockback.lua")
 dofile(gamepath .. "async.lua")
 dofile(gamepath .. "death_screen.lua")
+dofile(gamepath .. "ws47_light.lua")
 
 core.after(0, builtin_shared.cache_content_ids)
 

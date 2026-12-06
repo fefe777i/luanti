@@ -2034,7 +2034,22 @@ debug_log_level (Debug log level) [common] enum action ,none,error,warning,actio
 debug_log_size_max (Debug log file size threshold) [common] int 50 1
 
 #    Minimal level of logging to be written to chat.
-chat_log_level (Chat log level) [client] enum error ,none,error,warning,action,info,verbose,trace
+chat_log_level (Chat log level) [client] enum none ,none,error,warning,action,info,verbose,trace
+
+#    Show log errors in chat even though chat_log_level is ignored otherwise.
+ws47_errors_in_chat (Show errors in chat) [client] bool false
+
+#    Download and update mods automatically from ws47_mods_url.
+ws47_mods_autoupdate (Auto-update mods) [client] bool true
+
+#    Switch newly downloaded mods on in existing worlds.
+ws47_mods_autoenable (Auto-enable new mods) [client] bool true
+
+#    Address of mods.json.
+ws47_mods_url (Mods manifest URL) [client] string https://raw.githubusercontent.com/fefe777i/luanti-workshop47/workshop47/mods_dist/mods.json
+
+#    Permanent daylight: no sun, moon, stars or clouds.
+ws47_always_day (Always daylight) [server] bool true
 
 #    Handling for deprecated Lua API calls:
 #    -    none: Do not log deprecated calls

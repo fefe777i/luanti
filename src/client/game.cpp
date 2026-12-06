@@ -381,7 +381,7 @@ Game::Game() :
 	clearTextureNameCache();
 
 	const char *settings[] = {
-		"chat_log_level", "doubletap_jump", "toggle_sneak_key", "toggle_aux1_key",
+		"chat_log_level", "ws47_errors_in_chat", "doubletap_jump", "toggle_sneak_key", "toggle_aux1_key",
 		"enable_fog", "mouse_sensitivity",
 		"repeat_place_time", "repeat_dig_time", "noclip", "free_move", "fog_start",
 		"cinematic", "cinematic_camera_smoothing", "camera_smoothing", "invert_mouse",
@@ -4082,6 +4082,9 @@ void Game::readSettings()
 		warningstream << "Supplied unrecognized chat_log_level; showing none." << std::endl;
 		chat_log_level = LL_NONE;
 	}
+	// Workshop 47: errors/warnings are never printed into the chat
+	if (!g_settings->getBool("ws47_errors_in_chat"))
+		chat_log_level = LL_NONE;
 	m_chat_log_buf.setLogLevel(chat_log_level);
 
 	m_cache_doubletap_jump               = g_settings->getBool("doubletap_jump");
