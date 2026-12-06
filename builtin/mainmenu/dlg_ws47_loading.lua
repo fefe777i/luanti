@@ -10,7 +10,7 @@ local function tex(n) return core.formspec_escape(defaulttexturedir .. n) end
 
 local function snake_new()
 	return { body = { {7, 3}, {6, 3}, {5, 3} }, dir = {1, 0}, want = {1, 0}, score = 0,
-			food = nil, dead = false, speed = 0.2 }
+			food = nil, dead = false, speed = 0.45 }
 end
 
 local function snake_food(sn)
@@ -26,17 +26,17 @@ local function snake_step(sn)
 	if sn.dead then return end
 	sn.dir = sn.want
 	local h = sn.body[1]
-	local nx, ny = h[1] + sn.dir[1], h[2] + sn.dir[2]
+	-- walls wrap around to the other side; only the tail kills
+	local nx, ny = (h[1] + sn.dir[1]) % GW, (h[2] + sn.dir[2]) % GH
 	local eat = sn.food and nx == sn.food[1] and ny == sn.food[2]
 	local n = #sn.body - (eat and 0 or 1)
-	if nx < 0 or ny < 0 or nx >= GW or ny >= GH then sn.dead = true; return end
 	for i = 1, n do
 		if sn.body[i][1] == nx and sn.body[i][2] == ny then sn.dead = true; return end
 	end
 	table.insert(sn.body, 1, { nx, ny })
 	if eat then
 		sn.score = sn.score + 1
-		sn.speed = math.max(0.08, sn.speed - 0.006)
+		sn.speed = math.max(0.22, sn.speed - 0.012)
 		snake_food(sn)
 	else
 		table.remove(sn.body)
@@ -82,7 +82,9 @@ local function status_text(st)
 	if st.phase == "download" then
 		return ("Завантаження асетів: %s  (%d / %d)"):format(st.current, st.done, st.total)
 	end
-	if st.phase == "error" then return "Не вдалося завантажити моди (немає з'єднання?)" end
+	if st.phase == "error" then
+		return "Не вдалося завантажити список модів: " .. (st.error or "?")
+	end
 	return "Усе готово!"
 end
 
@@ -118,7 +120,7 @@ local function get_formspec()
 					tex("ws47_formik_still.png") .. mod .. flip)
 		end
 		fs[#fs + 1] = ("label[0.5,1.6;Їж ейдоси!\nРахунок: %d]"):format(snake.score)
-		fs[#fs + 1] = "button[1.5,2.5;1.1,1;up;▲]button[0.3,3.6;1.1,1;left;◀]button[2.7,3.6;1.1,1;right;▶]button[1.5,4.7;1.1,1;down;▼]"
+		fs[#fs + 1] = "button[1.4,2.3;1.3,1.2;up;▲]button[0.1,3.6;1.3,1.2;left;◀]button[2.7,3.6;1.3,1.2;right;▶]button[1.4,4.9;1.3,1.2;down;▼]"
 		fs[#fs + 1] = "button[12.4,1.6;2.6,0.8;snake_close;Закрити гру]"
 		if snake.dead then
 			fs[#fs + 1] = ("box[%f,%f;%f,1.4;#000000cc]label[%f,%f;Формик застряг! Рахунок: %d]button[%f,%f;3,0.8;snake_again;Ще раз]")

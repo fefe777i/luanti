@@ -33,16 +33,24 @@ end
 
 ws47_modsync.status = { phase = "idle", total = 0, done = 0, current = "" }
 
--- async: fetch manifest, return the list of mods that have to be downloaded
+-- async: fetch manifest (tries every address in params.urls), return the mods to download
 local function fetch_manifest(params)
 	local http = core.get_http_api()
-	local res = http.fetch_sync({ url = params.url, timeout = 15 })
-	if not res.succeeded then return { error = true } end
-	local manifest = core.parse_json(res.data)
-	if type(manifest) ~= "table" or type(manifest.mods) ~= "table" then
-		return { error = true }
+	local manifest, base, why
+	for _, url in ipairs(params.urls) do
+		local res = http.fetch_sync({ url = url, timeout = 20 })
+		if res.succeeded then
+			local m = core.parse_json(res.data)
+			if type(m) == "table" and type(m.mods) == "table" then
+				manifest, base = m, url:match("^(.*/)[^/]*$") or ""
+				break
+			end
+			why = "некоректний mods.json"
+		else
+			why = res.timeout and "тайм-аут" or ("код " .. tostring(res.code))
+		end
 	end
-	local base = params.url:match("^(.*/)[^/]*$") or ""
+	if not manifest then return { error = true, why = why } end
 	local todo = {}
 	for _, mod in ipairs(manifest.mods) do
 		local name, version = mod.name, tostring(mod.version or "")
@@ -140,8 +148,12 @@ function ws47_modsync.run()
 	core.create_dir(CACHE)
 	ws47_modsync.deploy() -- mods downloaded earlier go into new worlds at once
 
-	local url = core.settings:get("ws47_mods_url") or ""
-	if url == "" then st.phase = "done"; return end
+	local urls, seen = {}, {}
+	for _, u in ipairs({ core.settings:get("ws47_mods_url") or "",
+			"https://raw.githubusercontent.com/fefe777i/luanti/workshop47/mods_dist/mods.json",
+			"https://cdn.jsdelivr.net/gh/fefe777i/luanti@workshop47/mods_dist/mods.json" }) do
+		if u ~= "" and not seen[u] then seen[u] = true; urls[#urls + 1] = u end
+	end
 
 	local state, present = read_state(), {}
 	for _, name in ipairs(core.get_dir_list(CACHE, true)) do present[name] = true end
@@ -181,10 +193,11 @@ function ws47_modsync.run()
 		end)
 	end
 
-	core.handle_async(fetch_manifest, { url = url, state = state, present = present },
+	core.handle_async(fetch_manifest, { urls = urls, state = state, present = present },
 	function(result)
 		if not result or result.error then
-			core.log("warning", "[ws47_modsync] could not fetch " .. url)
+			core.log("warning", "[ws47_modsync] could not fetch manifest: " .. tostring(result and result.why))
+			st.error = result and result.why or "?"
 			st.phase = "error"; notify(); return
 		end
 		todo = result.todo
