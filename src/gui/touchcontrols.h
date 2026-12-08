@@ -127,6 +127,16 @@ public:
 	}
 
 	// Name of the toolbar button that was pressed, or nothing. Taken once.
+	// WS47: which of the stage 2 buttons make sense right now
+	void setWs47State(bool mod, bool gun, bool weapon);
+	// WS47: name of the stage 2 button that was just pressed
+	std::optional<std::string> takeWs47Button()
+	{
+		auto res = m_ws47_result;
+		m_ws47_result.reset();
+		return res;
+	}
+
 	std::optional<std::string> takeRtsButton()
 	{
 		auto res = m_rts_button_result;
@@ -322,6 +332,13 @@ private:
 	std::shared_ptr<IGUIImage> m_joystick_btn_center;
 
 	std::vector<button_info> m_buttons;
+
+	// WS47
+	bool m_ws47_mod = false;
+	bool m_ws47_gun = false;
+	bool m_ws47_weapon = false;
+	std::optional<std::string> m_ws47_result;
+	bool isWs47Shown(touch_gui_button_id id) const;
 	std::shared_ptr<IGUIImage> m_overflow_btn;
 
 	bool m_overflow_open = false;

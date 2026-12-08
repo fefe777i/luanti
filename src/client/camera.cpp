@@ -8,6 +8,9 @@
 #include "localplayer.h"
 #include "player.h"
 #include <cmath>
+#include <sstream>
+#include <string>
+#include "hud_element.h"
 #include "client/renderingengine.h"
 #include "client/content_cao.h"
 #include "settings.h"
@@ -309,6 +312,60 @@ void Camera::updateOffset()
 	// No need to update m_cameranode as that will be done before the next render.
 }
 
+// WS47: the server asks for an effect with a HUD element named "ws47_camfx",
+// its text is "<roll|climb> <seconds> <sequence number>".
+// Setting ws47_camera_fx = 0..2 changes the strength (0 switches it off).
+void Camera::updateWs47Effect(LocalPlayer *player, f32 frametime, v3f &target, v3f &up)
+{
+	const HudElement *request = nullptr;
+	for (const auto &e : player->hud.getElements()) {
+		if (e && e->name == "ws47_camfx") {
+			request = e.get();
+			break;
+		}
+	}
+	m_fx_active = false;
+	if (!request) {
+		m_fx_key.clear();
+		return;
+	}
+	if (request->text != m_fx_key) {
+		m_fx_key = request->text;
+		m_fx_time = 0.0f;
+	} else {
+		m_fx_time += frametime;
+	}
+
+	std::istringstream is(m_fx_key);
+	std::string kind;
+	f32 duration = 0.0f;
+	is >> kind >> duration;
+	if (!(duration > 0.0f) || m_fx_time >= duration)
+		return;
+	m_fx_active = true;
+
+	f32 strength = 1.0f;
+	std::string value;
+	if (g_settings->getNoEx("ws47_camera_fx", value) && !value.empty())
+		strength = rangelim((f32)atof(value.c_str()), 0.0f, 2.0f);
+	if (m_camera_mode != CAMERA_MODE_FIRST)
+		return;
+
+	const f32 t = m_fx_time / duration;
+	const f32 wave = std::sin(t * M_PI);
+	f32 pitch = 0.0f, roll = 0.0f; // degrees, positive pitch looks down
+	if (kind == "roll") {
+		pitch = 55.0f * wave * wave;
+		roll = 8.0f * std::sin(t * 2.0f * M_PI);
+	} else if (kind == "climb") {
+		pitch = 20.0f * wave;
+		roll = 9.0f * std::sin(t * 2.0f * M_PI);
+	}
+	up.rotateXYBy(roll * strength);
+	up.rotateYZBy(pitch * strength);
+	target.rotateYZBy(pitch * strength);
+}
+
 void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 {
 	// Get player position
@@ -401,6 +458,8 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 		rel_cam_target += bobvec * m_cache_view_bobbing_amount;
 		rel_cam_up.rotateXYBy(-0.03 * bobdir * bobtmp * M_PI * m_cache_view_bobbing_amount);
 	}
+
+	updateWs47Effect(player, frametime, rel_cam_target, rel_cam_up);
 
 	// Compute absolute camera position and target
 	m_headnode->getAbsoluteTransformation().transformVect(m_camera_position, rel_cam_pos);

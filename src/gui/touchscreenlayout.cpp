@@ -51,6 +51,10 @@ const char *button_names[] = {
 	"toggle_nametags",
 	"toggle_interface",
 
+	"ws47_roll",
+	"ws47_reload",
+	"ws47_inspect",
+
 	"joystick_off",
 	"joystick_bg",
 	"joystick_center",
@@ -86,6 +90,10 @@ const char *button_titles[] = {
 	N_("Toggle nametags"),
 	N_("Hide interface"),
 
+	N_("Roll"),
+	N_("Reload"),
+	N_("Inspect weapon"),
+
 	N_("Joystick"),
 	N_("Joystick"),
 	N_("Joystick"),
@@ -120,6 +128,10 @@ const char *button_image_names[] = {
 	"tab_btn.png",
 	"names_hide_btn.png",
 	"hide_interface.png",
+
+	"ws47_roll_btn.png",
+	"ws47_reload_btn.png",
+	"ws47_inspect_btn.png",
 
 	"joystick_off.png",
 	"joystick_bg.png",
@@ -252,6 +264,19 @@ const ButtonLayout::ButtonMap ButtonLayout::default_data {
 		v2f(1.0f, 0.5f),
 		v2f(-0.5f, -1.0f),
 	}},
+	// WS47: left of and above the jump button
+	{ws47_roll_id, {
+		v2f(0.695f, 0.67f),
+		v2f(0.0f, 0.0f),
+	}},
+	{ws47_reload_id, {
+		v2f(0.765f, 0.47f),
+		v2f(0.0f, 0.0f),
+	}},
+	{ws47_inspect_id, {
+		v2f(0.805f, 0.26f),
+		v2f(0.0f, 0.0f),
+	}},
 };
 
 ButtonLayout ButtonLayout::postProcessLoaded(const ButtonMap &data)
@@ -338,7 +363,7 @@ std::vector<touch_gui_button_id> ButtonLayout::getMissingButtons()
 void ButtonLayout::serializeJson(std::ostream &os) const
 {
 	Json::Value root = Json::objectValue;
-	root["version"] = 1;
+	root["version"] = 2;
 	root["layout"] = Json::objectValue;
 
 	for (const auto &list : {layout, preserved_disallowed}) {
@@ -420,6 +445,11 @@ ButtonLayout::ButtonMap ButtonLayout::deserializeJson(std::istream &is)
 		// collisions in postProcessLoaded).
 		data.emplace(dig_id, default_data.at(dig_id));
 		data.emplace(place_id, default_data.at(place_id));
+	}
+	if (version < 2) {
+		// WS47: a saved layout gets the new buttons at their default places
+		for (touch_gui_button_id id : {ws47_roll_id, ws47_reload_id, ws47_inspect_id})
+			data.emplace(id, default_data.at(id));
 	}
 
 	return data;

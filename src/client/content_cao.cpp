@@ -1109,8 +1109,18 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 
 	// Make sure m_is_visible is always applied
 	scene::ISceneNode *node = getSceneNode();
-	if (node)
-		node->setVisible(m_is_visible);
+	if (node) {
+		bool visible = m_is_visible;
+		// WS47: meshes with ".fponly." in the name (first person arms) are
+		// only drawn for their owner while he looks through his own eyes
+		if (visible && m_prop.mesh.find(".fponly.") != std::string::npos) {
+			const Camera *camera = m_client->getCamera();
+			visible = m_attached_to_local &&
+					camera->getCameraMode() == CAMERA_MODE_FIRST &&
+					!camera->isWs47EffectActive();
+		}
+		node->setVisible(visible);
+	}
 
 	if(getParent() != NULL) // Attachments should be glued to their parent by Irrlicht
 	{

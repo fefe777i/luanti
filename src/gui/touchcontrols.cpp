@@ -70,6 +70,12 @@ void TouchControls::buttonEmitAction(button_info &btn, bool action)
 		return;
 	}
 
+	if (btn.id == ws47_roll_id || btn.id == ws47_reload_id || btn.id == ws47_inspect_id) {
+		if (action)
+			m_ws47_result = button_names[btn.id];
+		return;
+	}
+
 	if (!btn.game_key)
 		return;
 
@@ -139,7 +145,9 @@ bool TouchControls::buttonsStep(std::vector<button_info> &buttons, float dtime)
 	bool has_pointers = false;
 
 	for (button_info &btn : buttons) {
-		if (btn.id == dig_id || btn.id == place_id || btn.id == voice_id)
+		if (btn.id == dig_id || btn.id == place_id || btn.id == voice_id ||
+				btn.id == ws47_roll_id || btn.id == ws47_reload_id ||
+				btn.id == ws47_inspect_id)
 			continue; // key repeats would cause glitches here
 		if (btn.pointer_ids.empty())
 			continue;
@@ -413,7 +421,8 @@ bool TouchControls::mayAddButton(touch_gui_button_id id)
 	assert(ButtonLayout::isButtonValid(id));
 	assert(ButtonLayout::isButtonAllowed(id));
 	// The overflow button doesn't need a keycode to be valid.
-	return id == overflow_id || id == hud_id ||
+	return id == overflow_id || id == hud_id || id == ws47_roll_id ||
+			id == ws47_reload_id || id == ws47_inspect_id ||
 			id_to_action(id) < KeyType::INTERNAL_ENUM_COUNT;
 }
 
@@ -1230,12 +1239,39 @@ void TouchControls::toggleOverflowMenu()
 	updateVisibility();
 }
 
+bool TouchControls::isWs47Shown(touch_gui_button_id id) const
+{
+	if (id == ws47_roll_id)
+		return m_ws47_mod;
+	if (id == ws47_reload_id)
+		return m_ws47_gun;
+	if (id == ws47_inspect_id)
+		return m_ws47_weapon;
+	return true;
+}
+
+void TouchControls::setWs47State(bool mod, bool gun, bool weapon)
+{
+	if (mod == m_ws47_mod && gun == m_ws47_gun && weapon == m_ws47_weapon)
+		return;
+	m_ws47_mod = mod;
+	m_ws47_gun = gun;
+	m_ws47_weapon = weapon;
+	// the icons may only have arrived with the server media: load them again
+	for (auto *list : {&m_buttons, &m_overflow_buttons})
+		for (button_info &btn : *list)
+			if (btn.id == ws47_roll_id || btn.id == ws47_reload_id ||
+					btn.id == ws47_inspect_id)
+				loadButtonTexture(btn.gui_button.get(), button_image_names[btn.id]);
+	updateVisibility();
+}
+
 void TouchControls::updateVisibility()
 {
 	bool regular_visible = m_visible && !m_overflow_open && !m_rts_mode &&
 			!m_interface_hidden;
 	for (auto &button : m_buttons)
-		button.gui_button->setVisible(regular_visible);
+		button.gui_button->setVisible(regular_visible && isWs47Shown(button.id));
 	m_overflow_btn->setVisible(regular_visible);
 
 	m_joystick_btn_off->setVisible(regular_visible && !m_has_joystick_id);
@@ -1245,10 +1281,12 @@ void TouchControls::updateVisibility()
 	bool overflow_visible = m_visible && m_overflow_open && !m_rts_mode &&
 			!m_interface_hidden;
 	m_overflow_bg->setVisible(overflow_visible);
-	for (auto &button : m_overflow_buttons)
-		button.gui_button->setVisible(overflow_visible);
-	for (auto &text : m_overflow_button_titles)
-		text->setVisible(overflow_visible);
+	for (size_t i = 0; i < m_overflow_buttons.size(); i++) {
+		const bool shown = overflow_visible && isWs47Shown(m_overflow_buttons[i].id);
+		m_overflow_buttons[i].gui_button->setVisible(shown);
+		if (i < m_overflow_button_titles.size())
+			m_overflow_button_titles[i]->setVisible(shown);
+	}
 
 	for (auto &b : m_rts_buttons)
 		b.image->setVisible(m_visible && m_rts_mode);

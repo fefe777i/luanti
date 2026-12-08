@@ -2927,6 +2927,20 @@ void Game::updateCamera(f32 dtime)
 	float tool_reload_ratio = runData.time_from_last_punch / full_punch_interval;
 
 	tool_reload_ratio = std::min(tool_reload_ratio, 1.0f);
+	// WS47: stage 2 touch buttons
+	if (g_touchcontrols) {
+		const ItemGroupList &groups = playeritem.getDefinition(itemdef_manager).groups;
+		g_touchcontrols->setWs47State(
+				itemdef_manager->isKnown("ws47_stage2:fork"),
+				itemgroup_get(groups, "ws47_gun") > 0,
+				itemgroup_get(groups, "ws47_weapon") > 0);
+		if (auto pressed = g_touchcontrols->takeWs47Button()) {
+			StringMap fields;
+			fields["ws47_button"] = *pressed;
+			client->sendInventoryFields("", fields);
+		}
+	}
+
 	camera->update(player, dtime, tool_reload_ratio);
 	camera->step(dtime);
 

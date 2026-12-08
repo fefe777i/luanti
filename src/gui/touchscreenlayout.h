@@ -63,6 +63,11 @@ enum touch_gui_button_id : u8
 	nametags_id,   // show / hide nicknames above players
 	hud_id,        // hide the whole interface, double tap shows it again
 
+	// WS47 stage 2, shown only in worlds with the ws47_stage2 mod
+	ws47_roll_id,
+	ws47_reload_id,
+	ws47_inspect_id,
+
 	// the joystick
 	joystick_off_id,
 	joystick_bg_id,

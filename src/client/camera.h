@@ -12,6 +12,7 @@
 #include <array>
 #include <vector>
 #include <optional>
+#include <string>
 
 class LocalPlayer;
 struct MapDrawControl;
@@ -184,6 +185,9 @@ public:
 
 	inline void addArmInertia(f32 player_yaw);
 
+	// WS47: true while a camera effect is playing
+	bool isWs47EffectActive() const { return m_fx_active; }
+
 private:
 	bool m_show_nametags = true;
 
@@ -258,6 +262,12 @@ private:
 	ItemStack m_wield_item_next;
 
 	CameraMode m_camera_mode;
+
+	// WS47: camera effect (roll / ledge climb), requested by a HUD element
+	std::string m_fx_key;
+	f32 m_fx_time = 0.0f;
+	bool m_fx_active = false;
+	void updateWs47Effect(LocalPlayer *player, f32 frametime, v3f &target, v3f &up);
 
 	f32 m_cache_view_bobbing_amount;
 	bool m_arm_inertia;
