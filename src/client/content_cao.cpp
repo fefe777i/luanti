@@ -257,6 +257,13 @@ static scene::SMesh *generateNodeMesh(Client *client, MapNode n,
 	GenericCAO
 */
 
+// WS47: the local player plays the animations sent by the server, like everybody
+// else sees them, if his model asks for it with ".srvanim." in the mesh name
+static bool ws47ServerAnim(const std::string &mesh)
+{
+	return mesh.find(".srvanim.") != std::string::npos;
+}
+
 // Форк: власне тіло від першої особи + серверні анімації для локального гравця.
 // За замовчуванням вимкнено. Увімкнути можна в налаштуваннях або в minetest.conf: fp_own_body = true
 static bool fpOwnBody()
@@ -1018,7 +1025,7 @@ void GenericCAO::step(float dtime, ClientEnvironment *env)
 		m_rotation.Y = wrapDegrees_0_360(player->getYaw());
 		rot_translator.val_current = m_rotation;
 
-		if (m_is_visible && !fpOwnBody()) {
+		if (m_is_visible && !fpOwnBody() && !ws47ServerAnim(m_prop.mesh)) {
 			m_velocity = v3f(0,0,0);
 			m_acceleration = v3f(0,0,0);
 			const PlayerControl &controls = player->getPlayerControl();
@@ -1596,7 +1603,7 @@ void GenericCAO::applyTrackAnimation(scene::TrackId &&track_id, scene::TrackAnim
 
 	anim.cur_frame = std::clamp(anim.cur_frame, anim.min_frame, anim.max_frame);
 
-	if (!m_is_local_player || fpOwnBody()) {
+	if (!m_is_local_player || fpOwnBody() || ws47ServerAnim(m_prop.mesh)) {
 		m_animation.tracks[*track_nr] = anim;
 		updateAnimation(*track_nr);
 	} else {
