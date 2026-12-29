@@ -628,6 +628,9 @@ local function create_slot_world(slot)
 	menudata.worldlist:refresh()
 	core.settings:set(slot_key(slot), worldname)
 
+	-- a new world gets the downloaded mods before its first start
+	if ws47_modsync then pcall(ws47_modsync.deploy) end
+
 	start_world(worldname)
 	return true
 end
