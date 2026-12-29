@@ -176,10 +176,10 @@ local function ws47_tab_header(self)
 		end
 		local bname = "ws47_tab_" .. i
 		local active = (i == self.last_tab_index)
-		fs[#fs + 1] = ("style[%s;bgimg=%s;bgimg_hovered=%s;bgimg_pressed=%s;bgimg_middle=9;border=false;textcolor=%s]"):format(
+		fs[#fs + 1] = ("style[%s;bgimg=%s;bgimg_hovered=%s;bgimg_pressed=%s;bgimg_middle=9;border=false;noclip=true;textcolor=%s]"):format(
 				bname, active and hover or normal, hover, press, active and "#ffffff" or "#d9ccff")
 		fs[#fs + 1] = ("button[%f,%f;%f,%f;%s;%s]"):format(
-				0.1 + (i - 1) * (w + gap), -TABHEADER_H + 0.06, w, h, bname, caption)
+				0.1 + (i - 1) * (w + gap), -TABHEADER_H - 0.05, w, h, bname, caption)
 	end
 	return table.concat(fs)
 end

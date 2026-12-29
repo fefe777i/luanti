@@ -494,8 +494,8 @@ local function slots_formspec(tabview)
 
 	-- 6 squares: 3 on the left, 3 on the right, the eye stays free in the middle
 	local side = (H - 0.3 - 0.375 - (per_col - 1) * gap) / per_col
-	local edge = 0.6
-	local y_start = 0.3
+	local edge = 0.12
+	local y_start = 0.2
 
 	local fs = {
 		ws47_theme.STYLE_PREFIX,

@@ -13,7 +13,7 @@ local function get_formspec(tabview, name, tabdata)
 		ws47_theme.bg(15.5, 7.1),
 
 		-- Лого по центру, вгорі
-		"image[5.75,0.15;4,2.74;", LOGO, "]",
+		"image[6.38,0.15;2.74,2.74;", LOGO, "]",
 
 		ws47_theme.panel(5.0, 3.05, 5.5, 2.9),
 
