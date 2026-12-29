@@ -43,6 +43,7 @@ dofile(menupath .. DIR_DELIM .. "dlg_server_list_mods.lua")
 dofile(menupath .. DIR_DELIM .. "dlg_skin_selector.lua")
 dofile(menupath .. DIR_DELIM .. "ws47_modsync.lua")
 dofile(menupath .. DIR_DELIM .. "dlg_ws47_loading.lua")
+dofile(menupath .. DIR_DELIM .. "ws47_menuupdate.lua")
 
 local tabs = {
 	content  = dofile(menupath .. DIR_DELIM .. "tab_content.lua"),
@@ -165,3 +166,4 @@ end
 
 assert(os.execute == nil)
 init_globals()
+ws47_menuupdate.run()

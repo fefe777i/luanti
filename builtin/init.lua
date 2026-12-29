@@ -68,6 +68,31 @@ elseif INIT == "mainmenu" then
 		end
 	end
 	if not custom_loaded then
+		-- Workshop 47: a newer downloaded menu replaces the one from the APK
+		local function read_line(path)
+			local f = io.open(path, "r")
+			if not f then return nil end
+			local line = f:read("*l")
+			f:close()
+			return line
+		end
+		local root = core.get_user_path() .. DIR_DELIM .. "ws47_menu"
+		local new = root .. DIR_DELIM .. "mainmenu"
+		local mark = root .. DIR_DELIM .. "starting.txt" -- left behind by a crash
+		local file = DIR_DELIM .. "ws47_menu_build.txt"
+		local build = tonumber(read_line(new .. file) or "") or 0
+		local apk = tonumber(read_line(core.get_mainmenu_path() .. file) or "") or 0
+		if build > apk and read_line(mark) ~= tostring(build) then
+			local f = io.open(mark, "w")
+			if f then
+				f:write(tostring(build))
+				f:close()
+				core.get_mainmenu_path = function() return new end
+				dofile(new .. DIR_DELIM .. "init.lua") -- an error keeps the mark
+				os.remove(mark)
+				return
+			end
+		end
 		dofile(core.get_mainmenu_path() .. DIR_DELIM .. "init.lua")
 	end
 elseif INIT == "async"  then
