@@ -227,6 +227,8 @@ function ws47_modsync.run()
 					core.delete_dir(target)
 					if core.copy_dir(src, target, false) then
 						state[item.name] = item.version
+						-- save at once: a closed game must not download it again
+						write_state(state)
 						log("завантажено " .. item.name)
 						why = nil
 					else

@@ -97,7 +97,8 @@ local function get_formspec()
 	local err = st.phase == "error"
 
 	fs[#fs + 1] = "style_type[label;font_size=*1.3;font=bold]"
-	fs[#fs + 1] = ("label[0.5,0.45;%s]"):format(ready and "Готово" or "Завантаження асетів…")
+	fs[#fs + 1] = ("label[0.5,0.45;%s]"):format(ready and "Готово" or st.phase == "check" and "Перевірка оновлень…"
+			or "Завантаження асетів…")
 	fs[#fs + 1] = "style_type[label;font_size=*1;font=normal]"
 	fs[#fs + 1] = ("label[0.5,0.95;%s]"):format(core.formspec_escape(status_text(st)))
 
@@ -174,13 +175,13 @@ function create_ws47_loading_dlg()
 	ws47_modsync.on_change = function()
 		local st = ws47_modsync.status
 		if dlg.hidden ~= nil and ui.childlist["ws47_loading"] then
-			if st.phase == "done" and not snake then
+			-- "offline" closes too: mods from an earlier start exist
+			if not snake and (st.phase == "done"
+					or (st.phase == "error" and st.offline and st.have_cache)) then
 				close_dlg(dlg)
-			elseif st.phase == "error" and st.offline and st.have_cache and not snake then
-				close_dlg(dlg) -- offline, but mods from an earlier start exist
-			else
-				ui.update()
 			end
+			-- called from an async callback: nothing else redraws the menu
+			ui.update()
 		end
 	end
 	return dlg
